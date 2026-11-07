@@ -521,6 +521,13 @@ final class AppState: ObservableObject {
             panel.canCreateDirectories = true
             panel.title = "Extract To"
             panel.prompt = "Extract"
+            let candidate = url.deletingLastPathComponent()
+            if FileManager.default.isWritableFile(atPath: candidate.path) {
+                panel.directoryURL = candidate
+            } else {
+                panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+                    ?? FileManager.default.homeDirectoryForCurrentUser
+            }
             guard panel.runModal() == .OK, let chosen = panel.url else { return }
             dest = chosen
         }
@@ -656,6 +663,82 @@ final class AppState: ObservableObject {
                         ? (OpenWith.contentType(for: file)?.localizedDescription ?? "this type")
                         : ".\(file.pathExtension)"
                     self?.status = "\(name) is now the default for \(kind)"
+                }
+            }
+        }
+    }
+
+    func openArchiveEntry(_ entry: ArchiveEntry, with application: URL) {
+        guard let document = selectedDocument, let url = document.localURL else { return }
+        busyMessage = "Opening \(entry.name)…"
+        let format = document.format
+        let password = document.password
+        Task.detached { [weak self] in
+            do {
+                let data = try ArchiveEngine.extractData(url: url, format: format, path: entry.path, password: password)
+                let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip_OpenWith", isDirectory: true)
+                try FileManager.default.createDirectory(at: tempFolder, withIntermediateDirectories: true)
+                let dest = tempFolder.appendingPathComponent(entry.name)
+                if FileManager.default.fileExists(atPath: dest.path) {
+                    try? FileManager.default.removeItem(at: dest)
+                }
+                try data.write(to: dest)
+                await MainActor.run {
+                    self?.busyMessage = nil
+                    self?.openFiles([dest], with: application)
+                }
+            } catch {
+                await MainActor.run {
+                    self?.busyMessage = nil
+                    self?.alertMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    func openFTPItem(_ item: RemoteListingItem, session: FTPSession, with application: URL) {
+        let remote = session.joined(item.name)
+        let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip_FTP", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempFolder, withIntermediateDirectories: true)
+        let local = tempFolder.appendingPathComponent(item.name)
+        busyMessage = "Downloading \(item.name)…"
+        progress = 0.2
+        let bookmark = session.bookmark
+        let client = session.client
+        let password = session.password
+        Task.detached { [weak self] in
+            do {
+                if bookmark.protocolKind == .sftp {
+                    try SFTPClient.download(host: bookmark.host, port: bookmark.port, username: bookmark.username, remote: remote, local: local)
+                } else {
+                    do {
+                        try CurlFTPClient.download(
+                            host: bookmark.host,
+                            port: bookmark.port,
+                            username: bookmark.username,
+                            password: password,
+                            useTLS: bookmark.protocolKind == .ftps || bookmark.useTLS,
+                            remote: remote,
+                            local: local
+                        )
+                    } catch {
+                        if let client {
+                            try client.download(path: remote, to: local)
+                        } else {
+                            throw error
+                        }
+                    }
+                }
+                await MainActor.run {
+                    self?.progress = nil
+                    self?.busyMessage = nil
+                    self?.openFiles([local], with: application)
+                }
+            } catch {
+                await MainActor.run {
+                    self?.progress = nil
+                    self?.busyMessage = nil
+                    self?.alertMessage = error.localizedDescription
                 }
             }
         }
@@ -819,9 +902,19 @@ final class AppState: ObservableObject {
     var canPasteFiles: Bool { !clipboardURLs().isEmpty }
 
     func pasteFiles(into folder: URL? = nil) {
-        let dest = folder ?? fileBrowser.currentURL
         let urls = clipboardURLs()
         guard !urls.isEmpty else { return }
+        if selectedFTP != nil {
+            for url in urls {
+                uploadToFTP(local: url)
+            }
+            if fileClipboardCuts {
+                fileClipboard = []
+                fileClipboardCuts = false
+            }
+            return
+        }
+        let dest = folder ?? fileBrowser.currentURL
         if fileClipboardCuts {
             moveURLs(urls, into: dest)
             fileClipboard = []
@@ -1292,14 +1385,29 @@ final class AppState: ObservableObject {
         progress = 0.2
         let bookmark = session.bookmark
         let client = session.client
+        let password = session.password
         Task.detached { [weak self] in
             do {
                 if bookmark.protocolKind == .sftp {
                     try SFTPClient.download(host: bookmark.host, port: bookmark.port, username: bookmark.username, remote: remote, local: local)
-                } else if let client {
-                    try client.download(path: remote, to: local)
                 } else {
-                    throw UnZipError.notConnected
+                    do {
+                        try CurlFTPClient.download(
+                            host: bookmark.host,
+                            port: bookmark.port,
+                            username: bookmark.username,
+                            password: password,
+                            useTLS: bookmark.protocolKind == .ftps || bookmark.useTLS,
+                            remote: remote,
+                            local: local
+                        )
+                    } catch {
+                        if let client {
+                            try client.download(path: remote, to: local)
+                        } else {
+                            throw error
+                        }
+                    }
                 }
                 await MainActor.run {
                     self?.progress = nil
@@ -1322,14 +1430,29 @@ final class AppState: ObservableObject {
         busyMessage = "Uploading \(local.lastPathComponent)…"
         let bookmark = session.bookmark
         let client = session.client
+        let password = session.password
         Task.detached { [weak self] in
             do {
                 if bookmark.protocolKind == .sftp {
                     try SFTPClient.upload(host: bookmark.host, port: bookmark.port, username: bookmark.username, local: local, remote: remote)
-                } else if let client {
-                    try client.upload(local: local, remoteName: remote)
                 } else {
-                    throw UnZipError.notConnected
+                    do {
+                        try CurlFTPClient.upload(
+                            host: bookmark.host,
+                            port: bookmark.port,
+                            username: bookmark.username,
+                            password: password,
+                            useTLS: bookmark.protocolKind == .ftps || bookmark.useTLS,
+                            local: local,
+                            remotePath: remote
+                        )
+                    } catch {
+                        if let client {
+                            try client.upload(local: local, remoteName: remote)
+                        } else {
+                            throw error
+                        }
+                    }
                 }
                 await MainActor.run {
                     self?.busyMessage = nil

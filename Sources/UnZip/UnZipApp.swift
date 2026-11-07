@@ -43,9 +43,24 @@ struct UnZipApp: App {
                     .keyboardShortcut("e", modifiers: .command)
                     .disabled(state.selectedDocument == nil)
                 Divider()
-                OpenWithMenu(urls: state.fileBrowser.selectedItems.map(\.resolvedURL))
-                    .disabled(!state.isShowingFiles || state.fileBrowser.selectedItems.isEmpty)
-                    .environmentObject(state)
+                if state.isShowingFiles {
+                    OpenWithMenu(urls: state.fileBrowser.selectedItems.map(\.resolvedURL))
+                        .disabled(state.fileBrowser.selectedItems.isEmpty)
+                        .environmentObject(state)
+                } else if let doc = state.selectedDocument, let entry = doc.selectedEntries.first, !entry.isDirectory {
+                    ArchiveOpenWithMenu(entry: entry)
+                        .environmentObject(state)
+                } else if let doc = state.selectedDocument, let url = doc.localURL {
+                    OpenWithMenu(urls: [url])
+                        .environmentObject(state)
+                } else if let session = state.selectedFTP, let item = session.items.first(where: { session.selectedIDs.contains($0.id) }), !item.isDirectory {
+                    FTPOpenWithMenu(item: item, session: session)
+                        .environmentObject(state)
+                } else {
+                    OpenWithMenu(urls: [])
+                        .disabled(true)
+                        .environmentObject(state)
+                }
             }
             CommandGroup(replacing: .pasteboard) {
                 Button("Copy") { state.copySelectedFiles() }

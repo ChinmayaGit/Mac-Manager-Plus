@@ -376,3 +376,76 @@ enum SFTPClient {
         return items
     }
 }
+
+enum CurlFTPClient {
+    static func upload(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+        useTLS: Bool,
+        local: URL,
+        remotePath: String
+    ) throws {
+        let scheme = useTLS ? "ftps" : "ftp"
+        let cleanRemote = remotePath.hasPrefix("/") ? remotePath : "/\(remotePath)"
+        let targetURL = "\(scheme)://\(host):\(port)\(cleanRemote)"
+
+        var args = [
+            "-g",
+            "-T", local.path,
+            targetURL,
+            "--ftp-create-dirs",
+            "--show-error",
+            "--silent"
+        ]
+
+        if !username.isEmpty {
+            args.append(contentsOf: ["-u", "\(username):\(password)"])
+        } else {
+            args.append(contentsOf: ["-u", "anonymous:anonymous@unzip.local"])
+        }
+
+        if useTLS {
+            args.append("--ssl-reqd")
+        }
+
+        try ProcessRunner.runChecked(Toolchain.curl, arguments: args)
+    }
+
+    static func download(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+        useTLS: Bool,
+        remote: String,
+        local: URL
+    ) throws {
+        try FileManager.default.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let scheme = useTLS ? "ftps" : "ftp"
+        let cleanRemote = remote.hasPrefix("/") ? remote : "/\(remote)"
+        let targetURL = "\(scheme)://\(host):\(port)\(cleanRemote)"
+
+        var args = [
+            "-g",
+            "-o", local.path,
+            targetURL,
+            "--create-dirs",
+            "--show-error",
+            "--silent"
+        ]
+
+        if !username.isEmpty {
+            args.append(contentsOf: ["-u", "\(username):\(password)"])
+        } else {
+            args.append(contentsOf: ["-u", "anonymous:anonymous@unzip.local"])
+        }
+
+        if useTLS {
+            args.append("--ssl-reqd")
+        }
+
+        try ProcessRunner.runChecked(Toolchain.curl, arguments: args)
+    }
+}

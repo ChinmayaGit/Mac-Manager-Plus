@@ -3,11 +3,21 @@ import Foundation
 enum ArchiveWriter {
     static func destinationBeside(sources: [URL], name: String, format: CompressFormat) -> URL? {
         guard let first = sources.first else { return nil }
-        return uniqueURL(in: first.deletingLastPathComponent(), name: name, format: format)
+        let folder = first.deletingLastPathComponent()
+        if FileManager.default.isWritableFile(atPath: folder.path) {
+            return uniqueURL(in: folder, name: name, format: format)
+        }
+        let writable = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        return uniqueURL(in: writable, name: name, format: format)
     }
 
     static func destinationBeside(folder: URL, format: CompressFormat) -> URL {
-        uniqueURL(in: folder.deletingLastPathComponent(), name: folder.deletingPathExtension().lastPathComponent, format: format)
+        let parent = folder.deletingLastPathComponent()
+        let targetFolder = FileManager.default.isWritableFile(atPath: parent.path)
+            ? parent
+            : (FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser)
+        return uniqueURL(in: targetFolder, name: folder.deletingPathExtension().lastPathComponent, format: format)
     }
 
     static func uniqueURL(in folder: URL, name: String, format: CompressFormat) -> URL {

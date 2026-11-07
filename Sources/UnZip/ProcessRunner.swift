@@ -100,6 +100,7 @@ enum Toolchain {
     static var bunzip2: String { "/usr/bin/bunzip2" }
     static var sftp: String { "/usr/bin/sftp" }
     static var ssh: String { "/usr/bin/ssh" }
+    static var curl: String { "/usr/bin/curl" }
 
     static var unar: String? { ProcessRunner.which("unar") }
     static var lsar: String? { ProcessRunner.which("lsar") }

@@ -268,6 +268,14 @@ struct ContentView: View {
     }
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
+        if state.selectedFTP != nil {
+            DroppedFiles.urls(from: providers) { urls in
+                for url in urls {
+                    state.uploadToFTP(local: url)
+                }
+            }
+            return !providers.isEmpty
+        }
         if state.isShowingFiles, !state.fileBrowser.draggingURLs.isEmpty {
             state.dropFiles([], into: state.fileBrowser.currentURL)
             return true
@@ -760,6 +768,9 @@ struct ArchiveBrowserView: View {
         } else {
             Button("Open") { state.openEntry(entry) }
         }
+        if !entry.isDirectory {
+            ArchiveOpenWithMenu(entry: entry)
+        }
         Button("Extract…") { state.extractSelected() }
         if entry.isDirectory {
             Divider()
@@ -860,6 +871,21 @@ struct FTPBrowserView: View {
                             }
                             .onTapGesture(count: 2) { state.ftpOpen(item) }
                             .onTapGesture { session.selectedIDs = [item.id] }
+                            .contextMenu {
+                                Button(item.isDirectory ? "Open Folder" : "Download & Open") {
+                                    state.ftpOpen(item)
+                                }
+                                if !item.isDirectory {
+                                    FTPOpenWithMenu(item: item, session: session)
+                                }
+                                Divider()
+                                if state.canPasteFiles {
+                                    Button("Paste") {
+                                        state.pasteFiles()
+                                    }
+                                }
+                                Button("Upload…") { upload() }
+                            }
                         }
                     }
                     .padding(16)
@@ -883,13 +909,31 @@ struct FTPBrowserView: View {
                         Button(item.isDirectory ? "Open Folder" : "Download & Open") {
                             state.ftpOpen(item)
                         }
+                        if !item.isDirectory {
+                            FTPOpenWithMenu(item: item, session: session)
+                        }
+                        Divider()
                     }
+                    if state.canPasteFiles {
+                        Button("Paste") {
+                            state.pasteFiles()
+                        }
+                    }
+                    Button("Upload…") { upload() }
                 } primaryAction: { ids in
                     if let id = ids.first, let item = session.items.first(where: { $0.id == id }) {
                         state.ftpOpen(item)
                     }
                 }
             }
+        }
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            DroppedFiles.urls(from: providers) { urls in
+                for url in urls {
+                    state.uploadToFTP(local: url)
+                }
+            }
+            return !providers.isEmpty
         }
     }
 

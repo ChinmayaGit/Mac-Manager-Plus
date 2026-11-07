@@ -815,7 +815,7 @@ final class FileShare: ObservableObject {
             guard name.hasPrefix("en") || name.hasPrefix("bridge") else { continue }
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
             getnameinfo(interface.ifa_addr, socklen_t(interface.ifa_addr.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST)
-            let ip = String(cString: host)
+            let ip = host.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
             if !ip.hasPrefix("127.") { addresses.append(ip) }
         }
         return addresses

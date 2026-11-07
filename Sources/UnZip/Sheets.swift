@@ -211,7 +211,12 @@ struct CreateArchiveSheet: View {
     private func create(elsewhere: Bool) {
         let dest: URL?
         if elsewhere {
-            dest = saveDestination(name: sources.first?.deletingPathExtension().lastPathComponent ?? "Archive", format: options.format)
+            let pref = sources.first?.deletingLastPathComponent()
+            dest = saveDestination(
+                name: sources.first?.deletingPathExtension().lastPathComponent ?? "Archive",
+                format: options.format,
+                preferredDirectory: pref
+            )
         } else {
             dest = inPlaceDestination
         }
@@ -267,7 +272,8 @@ struct CompressSheet: View {
     private func create(elsewhere: Bool) {
         let dest: URL?
         if elsewhere {
-            dest = saveDestination(name: job.suggestedName, format: options.format)
+            let pref = state.destinationForCompress(job: job, format: options.format)?.deletingLastPathComponent()
+            dest = saveDestination(name: job.suggestedName, format: options.format, preferredDirectory: pref)
         } else {
             dest = state.destinationForCompress(job: job, format: options.format)
         }
@@ -406,8 +412,17 @@ struct DropOfferSheet: View {
 }
 
 @MainActor
-private func saveDestination(name: String, format: CompressFormat) -> URL? {
+private func saveDestination(name: String, format: CompressFormat, preferredDirectory: URL? = nil) -> URL? {
     let panel = NSSavePanel()
+    let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+    let home = FileManager.default.homeDirectoryForCurrentUser
+    if let preferredDirectory, FileManager.default.isWritableFile(atPath: preferredDirectory.path) {
+        panel.directoryURL = preferredDirectory
+    } else if let downloads, FileManager.default.isWritableFile(atPath: downloads.path) {
+        panel.directoryURL = downloads
+    } else {
+        panel.directoryURL = home
+    }
     if format == .zip {
         panel.allowedContentTypes = [.zip]
     } else if let type = UTType(filenameExtension: format.fileExtension) {

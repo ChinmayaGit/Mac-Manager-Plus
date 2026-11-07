@@ -11,13 +11,45 @@ enum OpenWith {
     }
 
     static func apps(for file: URL) -> [App] {
+        if FileManager.default.fileExists(atPath: file.path) {
+            let workspace = NSWorkspace.shared
+            let target = file.standardizedFileURL
+            let defaultApp = workspace.urlForApplication(toOpen: target)?.standardizedFileURL
+            var seen = Set<String>()
+            var urls: [URL] = []
+
+            for url in workspace.urlsForApplications(toOpen: target) + extraApps(for: target) {
+                let path = url.standardizedFileURL
+                let key = Bundle(url: path)?.bundleIdentifier ?? path.path
+                guard seen.insert(key).inserted else { continue }
+                guard FileManager.default.fileExists(atPath: path.path) else { continue }
+                guard isUsableApp(path) else { continue }
+                urls.append(path)
+            }
+
+            let preferred = preferredNames(for: target)
+            return urls
+                .map { App(url: $0, name: displayName(for: $0), isDefault: $0 == defaultApp) }
+                .sorted { lhs, rhs in
+                    let left = rank(lhs, preferred: preferred)
+                    let right = rank(rhs, preferred: preferred)
+                    if left != right { return left < right }
+                    return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+                }
+        } else {
+            return apps(forFilename: file.lastPathComponent, isDirectory: FormatDetector.isDirectory(file))
+        }
+    }
+
+    static func apps(forFilename filename: String, isDirectory: Bool = false) -> [App] {
         let workspace = NSWorkspace.shared
-        let target = file.standardizedFileURL
-        let defaultApp = workspace.urlForApplication(toOpen: target)?.standardizedFileURL
+        let dummy = URL(fileURLWithPath: filename)
+        let type: UTType = isDirectory ? .folder : (UTType(filenameExtension: dummy.pathExtension) ?? .data)
+        let defaultApp = workspace.urlForApplication(toOpen: type)?.standardizedFileURL
         var seen = Set<String>()
         var urls: [URL] = []
 
-        for url in workspace.urlsForApplications(toOpen: target) + extraApps(for: target) {
+        for url in workspace.urlsForApplications(toOpen: type) + extraApps(for: dummy) {
             let path = url.standardizedFileURL
             let key = Bundle(url: path)?.bundleIdentifier ?? path.path
             guard seen.insert(key).inserted else { continue }
@@ -26,7 +58,7 @@ enum OpenWith {
             urls.append(path)
         }
 
-        let preferred = preferredNames(for: target)
+        let preferred = preferredNames(for: dummy)
         return urls
             .map { App(url: $0, name: displayName(for: $0), isDefault: $0 == defaultApp) }
             .sorted { lhs, rhs in
@@ -66,7 +98,7 @@ enum OpenWith {
     }
 
     @MainActor
-    static func chooseOther(for files: [URL]) {
+    static func chooseOther(completion: @escaping (URL) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
@@ -76,7 +108,14 @@ enum OpenWith {
         panel.message = "Choose an application to open this file."
         panel.prompt = "Open"
         guard panel.runModal() == .OK, let app = panel.url else { return }
-        open(files, with: app)
+        completion(app)
+    }
+
+    @MainActor
+    static func chooseOther(for files: [URL]) {
+        chooseOther { app in
+            open(files, with: app)
+        }
     }
 
     private static func extraApps(for file: URL) -> [URL] {
@@ -164,6 +203,61 @@ struct OpenWithMenu: View {
                             state.setDefaultOpenWith(app.url, for: file)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+struct ArchiveOpenWithMenu: View {
+    @EnvironmentObject private var state: AppState
+    let entry: ArchiveEntry
+
+    var body: some View {
+        let apps = OpenWith.apps(forFilename: entry.name.isEmpty ? entry.path : entry.name, isDirectory: entry.isDirectory)
+        Menu("Open With") {
+            if apps.isEmpty {
+                Button("No applications found") {}
+                    .disabled(true)
+            } else {
+                ForEach(apps.prefix(14)) { app in
+                    Button(app.isDefault ? "\(app.name) (default)" : app.name) {
+                        state.openArchiveEntry(entry, with: app.url)
+                    }
+                }
+            }
+            Divider()
+            Button("Other…") {
+                OpenWith.chooseOther { app in
+                    state.openArchiveEntry(entry, with: app)
+                }
+            }
+        }
+    }
+}
+
+struct FTPOpenWithMenu: View {
+    @EnvironmentObject private var state: AppState
+    let item: RemoteListingItem
+    let session: FTPSession
+
+    var body: some View {
+        let apps = OpenWith.apps(forFilename: item.name, isDirectory: item.isDirectory)
+        Menu("Open With") {
+            if apps.isEmpty {
+                Button("No applications found") {}
+                    .disabled(true)
+            } else {
+                ForEach(apps.prefix(14)) { app in
+                    Button(app.isDefault ? "\(app.name) (default)" : app.name) {
+                        state.openFTPItem(item, session: session, with: app.url)
+                    }
+                }
+            }
+            Divider()
+            Button("Other…") {
+                OpenWith.chooseOther { app in
+                    state.openFTPItem(item, session: session, with: app)
                 }
             }
         }
