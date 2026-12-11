@@ -81,14 +81,11 @@ productbuild \
 sign_pkg "$PKG"
 if [[ -n "$MM_INSTALLER_IDENTITY" ]]; then notarize "$PKG"; fi
 
-(cd "$DIST" && shasum -a 256 "$(basename "$DMG")" "$(basename "$PKG")" "$(basename "$ZIP")" > "MacManagerPlus-$VERSION-SHA256.txt")
-
 echo
 echo "Installer files:"
 echo "  $DMG"
 echo "  $PKG"
 echo "  $ZIP"
-echo "  $DIST/MacManagerPlus-$VERSION-SHA256.txt"
 echo
 echo "Gatekeeper check:"
 spctl -a -vv -t exec "$APP" 2>&1 | sed 's/^/  app: /' || true
