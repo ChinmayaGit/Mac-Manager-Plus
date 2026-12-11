@@ -57,7 +57,9 @@ chmod +x "$APP/Contents/MacOS/MacManagerPlus"
 mkdir -p "$APP/Contents/Library/Services"
 cp -R "$ROOT/Resources/Zip with Mac Manager +.workflow" "$APP/Contents/Library/Services/"
 
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+source "$ROOT/scripts/signing.sh"
+xattr -cr "$APP"
+sign_app "$APP"
 
 if [[ "$INSTALL_LOCAL" -eq 1 ]]; then
   USER_APPS="$HOME/Applications"

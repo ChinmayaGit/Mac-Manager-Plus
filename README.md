@@ -12,9 +12,9 @@ Full walkthrough: **[How to use](HowToUse.md)** — every feature, what it is fo
 
 Get the latest build from **[Releases](https://github.com/ChinmayaGit/Mac-Manager-Plus/releases/latest)**. Use any one file:
 
-- `MacManagerPlus-1.3.0.dmg` — drag the app into Applications
-- `MacManagerPlus-1.3.0.pkg` — double-click to install
-- `MacManagerPlus-1.3.0-macos.zip` — unpack and move `Mac Manager +.app` into Applications
+- `MacManagerPlus-1.4.0.dmg` — drag the app into Applications
+- `MacManagerPlus-1.4.0.pkg` — double-click to install
+- `MacManagerPlus-1.4.0-macos.zip` — unpack and move `Mac Manager +.app` into Applications
 
 No sign-in. No license agreement.
 
@@ -87,14 +87,14 @@ In Finder, right-click a folder or file → **Services → Zip with Mac Manager 
 
 ### Disk image (`.dmg`)
 
-1. Double-click `MacManagerPlus-1.3.0.dmg`.
+1. Double-click `MacManagerPlus-1.4.0.dmg`.
 2. Drag **Mac Manager +** into the **Applications** folder.
 3. Open Mac Manager + from Applications or Spotlight.
 4. If macOS says the app cannot be opened, Control-click Mac Manager +, choose **Open**, then click **Open** again.
 
 ### Installer package (`.pkg`)
 
-1. Double-click `MacManagerPlus-1.3.0.pkg`.
+1. Double-click `MacManagerPlus-1.4.0.pkg`.
 2. Follow the steps and click **Install**. There is no license to accept.
 3. Mac Manager + is copied to `/Applications`.
 4. Open Mac Manager + from Applications or Spotlight.
@@ -102,7 +102,7 @@ In Finder, right-click a folder or file → **Services → Zip with Mac Manager 
 
 ### Zip archive (`.zip`)
 
-1. Double-click `MacManagerPlus-1.3.0-macos.zip` to unpack it.
+1. Double-click `MacManagerPlus-1.4.0-macos.zip` to unpack it.
 2. Move `Mac Manager +.app` into the **Applications** folder.
 3. Open Mac Manager + from Applications or Spotlight.
 4. If macOS says the app cannot be opened, Control-click Mac Manager +, choose **Open**, then click **Open** again.
@@ -127,7 +127,7 @@ From this project:
 ./scripts/package.sh
 ```
 
-That writes `MacManagerPlus-1.3.0.dmg`, `MacManagerPlus-1.3.0.pkg`, and `MacManagerPlus-1.3.0-macos.zip` into `dist/`.
+That writes `MacManagerPlus-1.4.0.dmg`, `MacManagerPlus-1.4.0.pkg`, and `MacManagerPlus-1.4.0-macos.zip` into `dist/`.
 
 For a local copy only:
 

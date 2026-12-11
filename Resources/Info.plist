@@ -4,52 +4,11 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
-	<key>CFBundleExecutable</key>
-	<string>MacManagerPlus</string>
-	<key>CFBundleIdentifier</key>
-	<string>com.macmanagerplus.app</string>
-	<key>CFBundleInfoDictionaryVersion</key>
-	<string>6.0</string>
-	<key>CFBundleName</key>
-	<string>Mac Manager +</string>
 	<key>CFBundleDisplayName</key>
 	<string>Mac Manager +</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>1.3.0</string>
-	<key>CFBundleVersion</key>
-	<string>7</string>
-	<key>LSMinimumSystemVersion</key>
-	<string>14.0</string>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.utilities</string>
-	<key>NSHumanReadableCopyright</key>
-	<string>Public domain. No license required.</string>
-	<key>NSHighResolutionCapable</key>
-	<true/>
-	<key>NSPrincipalClass</key>
-	<string>NSApplication</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
-			<key>CFBundleTypeName</key>
-			<string>Archive</string>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>LSHandlerRank</key>
-			<string>Alternate</string>
-			<key>LSItemContentTypes</key>
-			<array>
-				<string>public.zip-archive</string>
-				<string>com.rarlab.rar-archive</string>
-				<string>org.7-zip.7-zip-archive</string>
-				<string>public.tar-archive</string>
-				<string>org.gnu.gnu-zip-archive</string>
-				<string>public.iso-image</string>
-				<string>com.apple.disk-image</string>
-				<string>com.apple.xar-archive</string>
-			</array>
 			<key>CFBundleTypeExtensions</key>
 			<array>
 				<string>zip</string>
@@ -73,6 +32,23 @@
 				<string>ipa</string>
 				<string>jar</string>
 			</array>
+			<key>CFBundleTypeName</key>
+			<string>Archive</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.zip-archive</string>
+				<string>com.rarlab.rar-archive</string>
+				<string>org.7-zip.7-zip-archive</string>
+				<string>public.tar-archive</string>
+				<string>org.gnu.gnu-zip-archive</string>
+				<string>public.iso-image</string>
+				<string>com.apple.disk-image</string>
+				<string>com.apple.xar-archive</string>
+			</array>
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
@@ -90,6 +66,47 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleExecutable</key>
+	<string>MacManagerPlus</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.macmanagerplus.app</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Mac Manager +</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.4.0</string>
+	<key>CFBundleVersion</key>
+	<string>8</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_macmgr-share._tcp</string>
+	</array>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Public domain. No license required.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Mac Manager + uses the local network to share files with nearby devices and show a download page if they don’t have the app.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Mac Manager + needs access to network drives so you can browse shared folders.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Mac Manager + needs access to USB sticks and other removable disks so you can browse and open files on them.</string>
 	<key>NSServices</key>
 	<array>
 		<dict>
@@ -102,12 +119,6 @@
 			<string>zipWithMacManager</string>
 			<key>NSPortName</key>
 			<string>MacManagerPlus</string>
-			<key>NSSendFileTypes</key>
-			<array>
-				<string>public.folder</string>
-				<string>public.directory</string>
-				<string>public.data</string>
-			</array>
 			<key>NSRequiredContext</key>
 			<dict>
 				<key>NSApplicationIdentifier</key>
@@ -118,6 +129,12 @@
 					<string>URL</string>
 				</array>
 			</dict>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.folder</string>
+				<string>public.directory</string>
+				<string>public.data</string>
+			</array>
 			<key>NSTimeout</key>
 			<string>30000</string>
 		</dict>
@@ -125,15 +142,15 @@
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.rarlab.rar-archive</string>
-			<key>UTTypeDescription</key>
-			<string>RAR Archive</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.archive</string>
 				<string>public.data</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>RAR Archive</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.rarlab.rar-archive</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -142,23 +159,6 @@
 				</array>
 			</dict>
 		</dict>
-	</array>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
-	<key>NSRemovableVolumesUsageDescription</key>
-	<string>Mac Manager + needs access to USB sticks and other removable disks so you can browse and open files on them.</string>
-	<key>NSNetworkVolumesUsageDescription</key>
-	<string>Mac Manager + needs access to network drives so you can browse shared folders.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Mac Manager + uses the local network to share files with nearby devices and show a download page if they don’t have the app.</string>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_macmgr-share._tcp</string>
 	</array>
 </dict>
 </plist>

@@ -15,6 +15,19 @@ SCRIPTS="$STAGE/scripts"
 APP="$DIST/Mac Manager +.app"
 [[ -d "$APP" ]] || { echo "Missing $APP" >&2; exit 1; }
 
+source "$ROOT/scripts/signing.sh"
+
+# Notarize the app itself and staple the ticket, so every format below
+# (DMG, ZIP, PKG) carries an app that opens offline without warnings.
+if can_notarize; then
+  mkdir -p "$ROOT/.build"
+  APP_ZIP="$ROOT/.build/notarize-app.zip"
+  rm -f "$APP_ZIP"
+  ditto -c -k --keepParent "$APP" "$APP_ZIP"
+  notarize "$APP_ZIP" "$APP"
+  rm -f "$APP_ZIP"
+fi
+
 rm -rf "$STAGE"
 mkdir -p "$DMG_STAGE" "$PKG_ROOT" "$SCRIPTS"
 
@@ -31,6 +44,8 @@ hdiutil create \
   -format UDZO \
   -imagekey zlib-level=9 \
   "$DMG" >/dev/null
+sign_dmg "$DMG"
+notarize "$DMG"
 
 ZIP="$DIST/MacManagerPlus-$VERSION-macos.zip"
 rm -f "$ZIP"
@@ -63,18 +78,27 @@ productbuild \
   --package-path "$STAGE" \
   "$PKG" >/dev/null
 
-# Ad-hoc sign the installer so it is at least consistent; Gatekeeper
-# still requires a Developer ID + notarization for a silent first open.
-productsign --sign - "$PKG" "$PKG.signed" >/dev/null 2>&1 && mv "$PKG.signed" "$PKG" || true
+sign_pkg "$PKG"
+if [[ -n "$MM_INSTALLER_IDENTITY" ]]; then notarize "$PKG"; fi
 
-cat <<EOF
-Installer files:
+(cd "$DIST" && shasum -a 256 "$(basename "$DMG")" "$(basename "$PKG")" "$(basename "$ZIP")" > "MacManagerPlus-$VERSION-SHA256.txt")
 
-  $DMG
-  $PKG
-  $ZIP
-
-Share any of these. Recipients need macOS 14 or later.
-Without an Apple Developer ID the first launch may require
-Control-click → Open.
-EOF
+echo
+echo "Installer files:"
+echo "  $DMG"
+echo "  $PKG"
+echo "  $ZIP"
+echo "  $DIST/MacManagerPlus-$VERSION-SHA256.txt"
+echo
+echo "Gatekeeper check:"
+spctl -a -vv -t exec "$APP" 2>&1 | sed 's/^/  app: /' || true
+spctl -a -vv -t open --context context:primary-signature "$DMG" 2>&1 | sed 's/^/  dmg: /' || true
+spctl -a -vv -t install "$PKG" 2>&1 | sed 's/^/  pkg: /' || true
+if can_notarize; then
+  echo
+  echo "Signed with Developer ID and notarized: anyone can install and open it."
+else
+  echo
+  echo "NOT notarized: recipients must Control-click → Open the first time."
+  echo "See the header of scripts/signing.sh to set up a Developer ID."
+fi

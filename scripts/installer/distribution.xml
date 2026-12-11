@@ -14,5 +14,5 @@
     <choice id="com.macmanagerplus.app" visible="false">
         <pkg-ref id="com.macmanagerplus.app"/>
     </choice>
-    <pkg-ref id="com.macmanagerplus.app" version="1.3.0" onConclusion="none">MacManagerPlus-component.pkg</pkg-ref>
+    <pkg-ref id="com.macmanagerplus.app" version="1.4.0" onConclusion="none">MacManagerPlus-component.pkg</pkg-ref>
 </installer-gui-script>
