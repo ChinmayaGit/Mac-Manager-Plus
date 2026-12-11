@@ -190,7 +190,7 @@ final class AppearancePreferences: ObservableObject {
     }
 
     private let defaults = UserDefaults.standard
-    private let key = "unzip.appearance.v1"
+    private let key = "macmanager.appearance.v1"
 
     static let folderSymbols = [
         "folder.fill", "folder", "folder.badge.plus", "internaldrive",
@@ -316,7 +316,7 @@ final class AppearancePreferences: ObservableObject {
 
     static func copyCover(from url: URL) -> String? {
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("UnZip/covers", isDirectory: true)
+            .appendingPathComponent("Mac Manager +/covers", isDirectory: true)
         guard let folder else { return url.path }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let dest = folder.appendingPathComponent("\(UUID().uuidString).\(url.pathExtension.isEmpty ? "png" : url.pathExtension)")

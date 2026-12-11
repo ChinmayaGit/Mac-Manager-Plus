@@ -2,9 +2,30 @@ import AppKit
 import SwiftUI
 
 @main
-struct UnZipApp: App {
+struct MacManagerPlusApp: App {
     @StateObject private var state = AppState()
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    init() {
+        Self.migrateLegacySettings()
+    }
+
+    /// The app used to be called UnZip (bundle id com.unzip.app, keys "unzip.*").
+    /// Copy those settings once so bookmarks, recents and appearance survive the rename.
+    private static func migrateLegacySettings() {
+        let defaults = UserDefaults.standard
+        let doneKey = "macmanager.migratedFromUnZip"
+        guard !defaults.bool(forKey: doneKey) else { return }
+        if let legacy = defaults.persistentDomain(forName: "com.unzip.app") {
+            for (key, value) in legacy where key.hasPrefix("unzip.") {
+                let newKey = "macmanager." + key.dropFirst("unzip.".count)
+                if defaults.object(forKey: newKey) == nil {
+                    defaults.set(value, forKey: newKey)
+                }
+            }
+        }
+        defaults.set(true, forKey: doneKey)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -236,7 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sender.reply(toOpenOrPrint: .success)
     }
 
-    @objc func zipWithUnZip(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+    @objc func zipWithMacManager(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         deliver(urls(from: pboard))
     }
 

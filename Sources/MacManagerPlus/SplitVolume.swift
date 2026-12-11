@@ -5,7 +5,7 @@ enum SplitVolume {
         let parts = discoverParts(around: url)
         if parts.count <= 1 {
             if isMultipartMarker(url), !hasInfoZipSiblings(url) {
-                throw UnZipError.failed(missingPartsMessage(for: url))
+                throw MacManagerError.failed(missingPartsMessage(for: url))
             }
             return url
         }
@@ -128,7 +128,7 @@ enum SplitVolume {
 
     private static func join(_ parts: [URL]) throws -> URL {
         let dest = FileManager.default.temporaryDirectory
-            .appendingPathComponent("UnZip-joined-\(UUID().uuidString).zip")
+            .appendingPathComponent("MacManagerPlus-joined-\(UUID().uuidString).zip")
         if let zipPart = parts.last(where: { $0.pathExtension.lowercased() == "zip" }),
            parts.contains(where: { $0.pathExtension.lowercased().hasPrefix("z") && $0.pathExtension.lowercased() != "zip" }) {
             let result = try ProcessRunner.run(Toolchain.zip, arguments: ["-s", "0", zipPart.path, "--out", dest.path])

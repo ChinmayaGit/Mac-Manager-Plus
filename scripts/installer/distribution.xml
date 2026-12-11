@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>UnZip</title>
-    <organization>com.unzip</organization>
+    <title>Mac Manager +</title>
+    <organization>com.macmanagerplus</organization>
     <welcome file="welcome.html"/>
     <conclusion file="conclusion.html"/>
     <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
     <choices-outline>
         <line choice="default">
-            <line choice="com.unzip.app"/>
+            <line choice="com.macmanagerplus.app"/>
         </line>
     </choices-outline>
     <choice id="default"/>
-    <choice id="com.unzip.app" visible="false">
-        <pkg-ref id="com.unzip.app"/>
+    <choice id="com.macmanagerplus.app" visible="false">
+        <pkg-ref id="com.macmanagerplus.app"/>
     </choice>
-    <pkg-ref id="com.unzip.app" version="1.3.0" onConclusion="none">UnZip-component.pkg</pkg-ref>
+    <pkg-ref id="com.macmanagerplus.app" version="1.3.0" onConclusion="none">MacManagerPlus-component.pkg</pkg-ref>
 </installer-gui-script>

@@ -10,7 +10,7 @@ struct FTPListItem: Sendable {
 }
 
 final class FTPClient: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "com.unzip.ftp")
+    private let queue = DispatchQueue(label: "com.macmanagerplus.ftp")
     private var connection: NWConnection?
     private var host = ""
     private var port: UInt16 = 21
@@ -37,11 +37,11 @@ final class FTPClient: @unchecked Sendable {
         try send("USER \(username.isEmpty ? "anonymous" : username)")
         var reply = try readReply()
         if reply.code == 331 {
-            try send("PASS \(password.isEmpty ? "anonymous@unzip.local" : password)")
+            try send("PASS \(password.isEmpty ? "anonymous@macmanagerplus.local" : password)")
             reply = try readReply()
         }
         guard (200..<300).contains(reply.code) else {
-            throw UnZipError.failed(reply.message)
+            throw MacManagerError.failed(reply.message)
         }
         try send("TYPE I")
         _ = try readReply()
@@ -67,7 +67,7 @@ final class FTPClient: @unchecked Sendable {
     func cwd(_ path: String) throws {
         try send("CWD \(path)")
         let reply = try readReply()
-        guard (200..<300).contains(reply.code) else { throw UnZipError.failed(reply.message) }
+        guard (200..<300).contains(reply.code) else { throw MacManagerError.failed(reply.message) }
         currentPath = try pwd()
     }
 
@@ -76,7 +76,7 @@ final class FTPClient: @unchecked Sendable {
             try send("LIST")
             let reply = try readReply()
             guard (100..<200).contains(reply.code) || (200..<300).contains(reply.code) else {
-                throw UnZipError.failed(reply.message)
+                throw MacManagerError.failed(reply.message)
             }
         }
         if (200..<400).contains((try? readReply().code) ?? 0) {
@@ -90,7 +90,7 @@ final class FTPClient: @unchecked Sendable {
         let data = try withDataConnection {
             try send("RETR \(path)")
             let reply = try readReply()
-            guard (100..<200).contains(reply.code) else { throw UnZipError.failed(reply.message) }
+            guard (100..<200).contains(reply.code) else { throw MacManagerError.failed(reply.message) }
         }
         try data.write(to: destination)
         progress?(Int64(data.count))
@@ -102,7 +102,7 @@ final class FTPClient: @unchecked Sendable {
         try withDataConnectionWrite(data) {
             try send("STOR \(remoteName)")
             let reply = try readReply()
-            guard (100..<200).contains(reply.code) else { throw UnZipError.failed(reply.message) }
+            guard (100..<200).contains(reply.code) else { throw MacManagerError.failed(reply.message) }
         }
         progress?(Int64(data.count))
         _ = try? readReply()
@@ -111,13 +111,13 @@ final class FTPClient: @unchecked Sendable {
     func mkdir(_ name: String) throws {
         try send("MKD \(name)")
         let reply = try readReply()
-        guard (200..<400).contains(reply.code) else { throw UnZipError.failed(reply.message) }
+        guard (200..<400).contains(reply.code) else { throw MacManagerError.failed(reply.message) }
     }
 
     func delete(_ name: String, directory: Bool) throws {
         try send(directory ? "RMD \(name)" : "DELE \(name)")
         let reply = try readReply()
-        guard (200..<300).contains(reply.code) else { throw UnZipError.failed(reply.message) }
+        guard (200..<300).contains(reply.code) else { throw MacManagerError.failed(reply.message) }
     }
 
     // MARK: - Protocol
@@ -128,12 +128,12 @@ final class FTPClient: @unchecked Sendable {
     }
 
     private func send(_ line: String) throws {
-        guard let connection else { throw UnZipError.notConnected }
+        guard let connection else { throw MacManagerError.notConnected }
         let payload = Data((line + "\r\n").utf8)
         try awaitResult { (box: ResultBox<Void>) in
             connection.send(content: payload, completion: .contentProcessed { error in
                 if let error {
-                    box.complete(.failure(UnZipError.failed(error.localizedDescription)))
+                    box.complete(.failure(MacManagerError.failed(error.localizedDescription)))
                 } else {
                     box.complete(.success(()))
                 }
@@ -167,15 +167,15 @@ final class FTPClient: @unchecked Sendable {
     }
 
     private func receiveOnce() throws -> Data {
-        guard let connection else { throw UnZipError.notConnected }
+        guard let connection else { throw MacManagerError.notConnected }
         return try awaitResult { box in
             connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { data, _, isComplete, error in
                 if let error {
-                    box.complete(.failure(UnZipError.failed(error.localizedDescription)))
+                    box.complete(.failure(MacManagerError.failed(error.localizedDescription)))
                 } else if let data, !data.isEmpty {
                     box.complete(.success(data))
                 } else if isComplete {
-                    box.complete(.failure(UnZipError.failed("FTP connection closed.")))
+                    box.complete(.failure(MacManagerError.failed("FTP connection closed.")))
                 } else {
                     box.complete(.success(Data()))
                 }
@@ -192,10 +192,10 @@ final class FTPClient: @unchecked Sendable {
                     box.complete(.success(()))
                 case .failed(let error):
                     connection.stateUpdateHandler = nil
-                    box.complete(.failure(UnZipError.failed(error.localizedDescription)))
+                    box.complete(.failure(MacManagerError.failed(error.localizedDescription)))
                 case .cancelled:
                     connection.stateUpdateHandler = nil
-                    box.complete(.failure(UnZipError.cancelled))
+                    box.complete(.failure(MacManagerError.cancelled))
                 default:
                     break
                 }
@@ -207,9 +207,9 @@ final class FTPClient: @unchecked Sendable {
     private func pasv() throws -> (host: String, port: UInt16) {
         try send("PASV")
         let reply = try readReply()
-        guard (200..<300).contains(reply.code) else { throw UnZipError.failed(reply.message) }
+        guard (200..<300).contains(reply.code) else { throw MacManagerError.failed(reply.message) }
         let digits = reply.message.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
-        guard digits.count >= 6 else { throw UnZipError.failed("Could not parse PASV response.") }
+        guard digits.count >= 6 else { throw MacManagerError.failed("Could not parse PASV response.") }
         let h = digits.suffix(6)
         let arr = Array(h)
         return ("\(arr[0]).\(arr[1]).\(arr[2]).\(arr[3])", UInt16(arr[4] * 256 + arr[5]))
@@ -232,7 +232,7 @@ final class FTPClient: @unchecked Sendable {
             let chunk: Data = try awaitResult { box in
                 dataConn.receive(minimumIncompleteLength: 1, maximumLength: 256 * 1024) { data, _, done, error in
                     if let error {
-                        box.complete(.failure(UnZipError.failed(error.localizedDescription)))
+                        box.complete(.failure(MacManagerError.failed(error.localizedDescription)))
                     } else if let data {
                         box.complete(.success(data))
                     } else if done {
@@ -255,7 +255,7 @@ final class FTPClient: @unchecked Sendable {
         try awaitResult { (box: ResultBox<Void>) in
             dataConn.send(content: payload, completion: .contentProcessed { error in
                 if let error {
-                    box.complete(.failure(UnZipError.failed(error.localizedDescription)))
+                    box.complete(.failure(MacManagerError.failed(error.localizedDescription)))
                 } else {
                     box.complete(.success(()))
                 }
@@ -403,7 +403,7 @@ enum CurlFTPClient {
         if !username.isEmpty {
             args.append(contentsOf: ["-u", "\(username):\(password)"])
         } else {
-            args.append(contentsOf: ["-u", "anonymous:anonymous@unzip.local"])
+            args.append(contentsOf: ["-u", "anonymous:anonymous@macmanagerplus.local"])
         }
 
         if useTLS {
@@ -439,7 +439,7 @@ enum CurlFTPClient {
         if !username.isEmpty {
             args.append(contentsOf: ["-u", "\(username):\(password)"])
         } else {
-            args.append(contentsOf: ["-u", "anonymous:anonymous@unzip.local"])
+            args.append(contentsOf: ["-u", "anonymous:anonymous@macmanagerplus.local"])
         }
 
         if useTLS {

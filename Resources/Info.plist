@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>UnZip</string>
+	<string>MacManagerPlus</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.unzip.app</string>
+	<string>com.macmanagerplus.app</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>UnZip</string>
+	<string>Mac Manager +</string>
 	<key>CFBundleDisplayName</key>
-	<string>UnZip</string>
+	<string>Mac Manager +</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -96,12 +96,12 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Zip with UnZip</string>
+				<string>Zip with Mac Manager +</string>
 			</dict>
 			<key>NSMessage</key>
-			<string>zipWithUnZip</string>
+			<string>zipWithMacManager</string>
 			<key>NSPortName</key>
-			<string>UnZip</string>
+			<string>MacManagerPlus</string>
 			<key>NSSendFileTypes</key>
 			<array>
 				<string>public.folder</string>
@@ -151,14 +151,14 @@
 		<true/>
 	</dict>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>UnZip needs access to USB sticks and other removable disks so you can browse and open files on them.</string>
+	<string>Mac Manager + needs access to USB sticks and other removable disks so you can browse and open files on them.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>UnZip needs access to network drives so you can browse shared folders.</string>
+	<string>Mac Manager + needs access to network drives so you can browse shared folders.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>UnZip uses the local network to share files with nearby devices and show a download page if they don’t have the app.</string>
+	<string>Mac Manager + uses the local network to share files with nearby devices and show a download page if they don’t have the app.</string>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_unzip-share._tcp</string>
+		<string>_macmgr-share._tcp</string>
 	</array>
 </dict>
 </plist>

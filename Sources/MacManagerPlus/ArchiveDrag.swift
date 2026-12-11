@@ -6,6 +6,7 @@ struct DragLeaf: Sendable, Hashable {
     var path: String
     var name: String
     var isDirectory: Bool
+    var size: Int64 = 0
 }
 
 struct ArchiveDragPayload: Sendable {
@@ -52,7 +53,7 @@ struct ArchiveDragPayload: Sendable {
             formatRaw: format.rawValue,
             password: password,
             roots: uniqueRoots,
-            extractLeaves: expanded.map { DragLeaf(path: $0.path, name: $0.name, isDirectory: $0.isDirectory) },
+            extractLeaves: expanded.map { DragLeaf(path: $0.path, name: $0.name, isDirectory: $0.isDirectory, size: $0.uncompressedSize) },
             suggestedName: name.isEmpty ? "Untitled" : name,
             isFolderDrop: folderDrop,
             singleFileExtension: folderDrop ? nil : URL(fileURLWithPath: uniqueRoots[0].name).pathExtension
@@ -66,17 +67,17 @@ struct ArchiveDragPayload: Sendable {
             formatRaw: format.rawValue,
             password: password,
             roots: [DragLeaf(path: "", name: name, isDirectory: true)],
-            extractLeaves: entries.map { DragLeaf(path: $0.path, name: $0.name, isDirectory: $0.isDirectory) },
+            extractLeaves: entries.map { DragLeaf(path: $0.path, name: $0.name, isDirectory: $0.isDirectory, size: $0.uncompressedSize) },
             suggestedName: name,
             isFolderDrop: true,
             singleFileExtension: nil
         )
     }
 
-    func write(to destination: URL) throws {
+    func write(to destination: URL, ticket: TransferTicket? = nil) throws {
         let format = ArchiveFormat(rawValue: formatRaw) ?? .unknown
         let archive = URL(fileURLWithPath: archivePath)
-        let staging = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip-drag-\(UUID().uuidString)", isDirectory: true)
+        let staging = FileManager.default.temporaryDirectory.appendingPathComponent("MacManagerPlus-drag-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: staging) }
 
@@ -87,19 +88,31 @@ struct ArchiveDragPayload: Sendable {
                 name: $0.name,
                 isDirectory: $0.isDirectory,
                 compressedSize: 0,
-                uncompressedSize: 0,
+                uncompressedSize: $0.size,
                 modified: nil,
                 encrypted: false
             )
         }
         let selection = extractEntries.isEmpty ? nil : extractEntries
-        try ArchiveEngine.extract(
-            url: archive,
-            format: format,
-            destination: staging,
-            entries: selection,
-            password: password
-        )
+        if let ticket {
+            try ArchiveEngine.extract(
+                url: archive,
+                format: format,
+                destination: staging,
+                entries: selection,
+                allEntries: extractEntries,
+                password: password,
+                ticket: ticket
+            )
+        } else {
+            try ArchiveEngine.extract(
+                url: archive,
+                format: format,
+                destination: staging,
+                entries: selection,
+                password: password
+            )
+        }
 
         if !isFolderDrop, let root = roots.first {
             let found = find(root, in: staging)
@@ -177,19 +190,28 @@ enum DragSession {
                 init(_ run: @escaping (URL?, Bool, (any Error)?) -> Void) { self.run = run }
             }
             let finish = Finish(completion)
+            // Finder shows this Progress on the dropped item; the app shows the ticket.
+            let progress = Progress(totalUnitCount: 1000)
+            progress.isCancellable = true
+            let ticket = TransferTicket(kind: .extract, title: "Extracting \(payload.suggestedName)")
+            ticket.link(progress)
+            progress.cancellationHandler = { ticket.cancel() }
+            TransferCenter.trackFromBackground(ticket)
             DispatchQueue.global(qos: .userInitiated).async {
+                defer { TransferCenter.endFromBackground(ticket) }
                 do {
                     let folder = FileManager.default.temporaryDirectory
-                        .appendingPathComponent("UnZip-drop-\(UUID().uuidString)", isDirectory: true)
+                        .appendingPathComponent("MacManagerPlus-drop-\(UUID().uuidString)", isDirectory: true)
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     let target = folder.appendingPathComponent(payload.suggestedName)
-                    try payload.write(to: target)
+                    try payload.write(to: target, ticket: ticket)
+                    progress.completedUnitCount = progress.totalUnitCount
                     finish.run(target, true, nil)
                 } catch {
                     finish.run(nil, false, error)
                 }
             }
-            return Progress()
+            return progress
         }
         return provider
     }

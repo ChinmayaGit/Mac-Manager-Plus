@@ -82,7 +82,7 @@ struct ShareSheet: View {
                     ProgressView()
                 }
             }
-            Text("No UnZip on the other device?")
+            Text("No Mac Manager + on the other device?")
                 .font(.headline)
             Text("Scan this QR or open the link in a browser to download.")
                 .font(.caption)
@@ -111,7 +111,7 @@ struct ShareSheet: View {
 
     private var nearbyColumn: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Nearby UnZip")
+            Text("Nearby Mac Manager +")
                 .font(.headline)
             Text("Other devices running this app show up here.")
                 .font(.caption)
@@ -121,9 +121,9 @@ struct ShareSheet: View {
                     Image(systemName: "wifi")
                         .font(.title2)
                         .foregroundStyle(.tertiary)
-                    Text("No other UnZip nearby yet")
+                    Text("No other Mac Manager + nearby yet")
                         .foregroundStyle(.secondary)
-                    Text("They should open UnZip on the same Wi‑Fi, or use the QR if they only need the files.")
+                    Text("They should open Mac Manager + on the same Wi‑Fi, or use the QR if they only need the files.")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                         .multilineTextAlignment(.center)

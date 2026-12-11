@@ -162,11 +162,11 @@ enum SingleFileArchive {
             let result = try ProcessRunner.runChecked(Toolchain.bunzip2, arguments: ["-c", url.path])
             try result.stdout.write(to: dest)
         case .xz:
-            guard let xz = Toolchain.xz else { throw UnZipError.missingTool("xz") }
+            guard let xz = Toolchain.xz else { throw MacManagerError.missingTool("xz") }
             let result = try ProcessRunner.runChecked(xz, arguments: ["-dc", url.path])
             try result.stdout.write(to: dest)
         default:
-            throw UnZipError.unsupportedFormat
+            throw MacManagerError.unsupportedFormat
         }
     }
 
@@ -177,10 +177,10 @@ enum SingleFileArchive {
         case .bzip2:
             return try ProcessRunner.runChecked(Toolchain.bunzip2, arguments: ["-c", url.path]).stdout
         case .xz:
-            guard let xz = Toolchain.xz else { throw UnZipError.missingTool("xz") }
+            guard let xz = Toolchain.xz else { throw MacManagerError.missingTool("xz") }
             return try ProcessRunner.runChecked(xz, arguments: ["-dc", url.path]).stdout
         default:
-            throw UnZipError.unsupportedFormat
+            throw MacManagerError.unsupportedFormat
         }
     }
 }

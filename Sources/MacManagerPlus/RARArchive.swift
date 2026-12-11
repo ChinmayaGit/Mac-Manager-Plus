@@ -18,7 +18,7 @@ enum RARArchive {
         if let unrar = Toolchain.unrar {
             return try listWithUnrar(unrar, url: url)
         }
-        throw UnZipError.missingTool("unar")
+        throw MacManagerError.missingTool("unar")
     }
 
     static func extract(url: URL, destination: URL, entries: [ArchiveEntry]?, password: String?) throws {
@@ -53,11 +53,11 @@ enum RARArchive {
             try ProcessRunner.runChecked(unrar, arguments: args)
             return
         }
-        throw UnZipError.missingTool("unar")
+        throw MacManagerError.missingTool("unar")
     }
 
     static func extractData(url: URL, path: String, password: String?) throws -> Data {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip-preview-\(UUID().uuidString)", isDirectory: true)
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("MacManagerPlus-preview-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: temp) }
         try extract(url: url, destination: temp, entries: nil, password: password)
@@ -68,14 +68,14 @@ enum RARArchive {
         if let match = FileManager.default.enumerator(at: temp, includingPropertiesForKeys: nil)?.compactMap({ $0 as? URL }).first(where: { $0.lastPathComponent == URL(fileURLWithPath: path).lastPathComponent }) {
             return try Data(contentsOf: match)
         }
-        throw UnZipError.failed("Could not preview \(path).")
+        throw MacManagerError.failed("Could not preview \(path).")
     }
 
     private static func listWithLsar(_ lsar: String, url: URL) throws -> [ArchiveEntry] {
         let result = try ProcessRunner.runChecked(lsar, arguments: ["-j", url.path])
         guard let object = try JSONSerialization.jsonObject(with: result.stdout) as? [String: Any],
               let files = object["lsarContents"] as? [[String: Any]] else {
-            throw UnZipError.failed("Could not parse archive listing.")
+            throw MacManagerError.failed("Could not parse archive listing.")
         }
         var entries: [ArchiveEntry] = []
         for file in files {
@@ -134,7 +134,7 @@ enum RARArchive {
         if data.starts(with: [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00]) {
             return parseRAR4(data)
         }
-        throw UnZipError.failed("Not a RAR archive.")
+        throw MacManagerError.failed("Not a RAR archive.")
     }
 
     private static func parseRAR4(_ data: Data) -> [ArchiveEntry] {
@@ -268,7 +268,7 @@ enum ExternalArchive {
         if let entries = try? TARArchive.list(url: url, format: .tar), !entries.isEmpty {
             return entries
         }
-        throw UnZipError.missingTool("unar")
+        throw MacManagerError.missingTool("unar")
     }
 
     static func extract(url: URL, destination: URL, password: String?) throws {
@@ -291,7 +291,7 @@ enum ExternalArchive {
     }
 
     static func extractData(url: URL, path: String, password: String?) throws -> Data {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip-one-\(UUID().uuidString)", isDirectory: true)
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("MacManagerPlus-one-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: temp) }
         try extract(url: url, destination: temp, password: password)
@@ -299,14 +299,14 @@ enum ExternalArchive {
         if FileManager.default.fileExists(atPath: dest.path) {
             return try Data(contentsOf: dest)
         }
-        throw UnZipError.failed("Could not read \(path).")
+        throw MacManagerError.failed("Could not read \(path).")
     }
 
     static func listWithLsar(_ lsar: String, url: URL) throws -> [ArchiveEntry] {
         let result = try ProcessRunner.runChecked(lsar, arguments: ["-j", url.path])
         guard let object = try JSONSerialization.jsonObject(with: result.stdout) as? [String: Any],
               let files = object["lsarContents"] as? [[String: Any]] else {
-            throw UnZipError.failed("Could not parse archive listing.")
+            throw MacManagerError.failed("Could not parse archive listing.")
         }
         var entries: [ArchiveEntry] = []
         for file in files {

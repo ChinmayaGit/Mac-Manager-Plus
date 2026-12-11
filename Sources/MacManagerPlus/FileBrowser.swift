@@ -359,7 +359,7 @@ final class FileBrowser: ObservableObject {
 
     let covers = FolderCoverStore()
 
-    private let pathKey = "unzip.fileBrowserPath"
+    private let pathKey = "macmanager.fileBrowserPath"
     private var watcher: DispatchSourceFileSystemObject?
     private var reloadWork: DispatchWorkItem?
 

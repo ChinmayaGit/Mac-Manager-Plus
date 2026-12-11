@@ -409,7 +409,7 @@ enum ProtectedLocations {
     }
 }
 
-enum UnZipError: LocalizedError {
+enum MacManagerError: LocalizedError {
     case unsupportedFormat
     case missingTool(String)
     case failed(String)

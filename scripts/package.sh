@@ -12,38 +12,38 @@ SCRIPTS="$STAGE/scripts"
 
 "$ROOT/scripts/build-app.sh"
 
-APP="$DIST/UnZip.app"
+APP="$DIST/Mac Manager +.app"
 [[ -d "$APP" ]] || { echo "Missing $APP" >&2; exit 1; }
 
 rm -rf "$STAGE"
 mkdir -p "$DMG_STAGE" "$PKG_ROOT" "$SCRIPTS"
 
-cp -R "$APP" "$DMG_STAGE/UnZip.app"
+cp -R "$APP" "$DMG_STAGE/Mac Manager +.app"
 ln -s /Applications "$DMG_STAGE/Applications"
 cp "$ROOT/scripts/installer/How to Install.txt" "$DMG_STAGE/How to Install.txt"
 
-DMG="$DIST/UnZip-$VERSION.dmg"
+DMG="$DIST/MacManagerPlus-$VERSION.dmg"
 rm -f "$DMG"
 hdiutil create \
-  -volname "UnZip $VERSION" \
+  -volname "Mac Manager + $VERSION" \
   -srcfolder "$DMG_STAGE" \
   -ov \
   -format UDZO \
   -imagekey zlib-level=9 \
   "$DMG" >/dev/null
 
-ZIP="$DIST/UnZip-$VERSION-macos.zip"
+ZIP="$DIST/MacManagerPlus-$VERSION-macos.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
 
-cp -R "$APP" "$PKG_ROOT/UnZip.app"
+cp -R "$APP" "$PKG_ROOT/Mac Manager +.app"
 cp "$ROOT/scripts/installer/postinstall" "$SCRIPTS/postinstall"
 chmod +x "$SCRIPTS/postinstall"
 
-COMPONENT="$STAGE/UnZip-component.pkg"
+COMPONENT="$STAGE/MacManagerPlus-component.pkg"
 pkgbuild \
   --root "$PKG_ROOT" \
-  --identifier com.unzip.app \
+  --identifier com.macmanagerplus.app \
   --version "$VERSION" \
   --install-location /Applications \
   --scripts "$SCRIPTS" \
@@ -55,7 +55,7 @@ cp "$ROOT/scripts/installer/welcome.html" "$RESOURCES/"
 cp "$ROOT/scripts/installer/conclusion.html" "$RESOURCES/"
 cp "$ROOT/scripts/installer/distribution.xml" "$STAGE/distribution.xml"
 
-PKG="$DIST/UnZip-$VERSION.pkg"
+PKG="$DIST/MacManagerPlus-$VERSION.pkg"
 rm -f "$PKG"
 productbuild \
   --distribution "$STAGE/distribution.xml" \

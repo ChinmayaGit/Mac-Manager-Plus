@@ -1,12 +1,12 @@
-# How to use UnZip
+# How to use Mac Manager +
 
-UnZip is a file explorer first. It also opens archives, plays music and video, talks to FTP servers, and shares files over your local network.
+Mac Manager + is a file explorer first. It also opens archives, plays music and video, talks to FTP servers, and shares files over your local network.
 
 **Free for anyone** — no account, no license key, no paid permission. The app is [public domain](LICENSE).
 
-Install: download a `.dmg`, `.pkg`, or `.zip` from **[Releases](https://github.com/ChinmayaGit/UnZip/releases/latest)**. Build notes live in [README.md](README.md).
+Install: download a `.dmg`, `.pkg`, or `.zip` from **[Releases](https://github.com/ChinmayaGit/Mac-Manager-Plus/releases/latest)**. Build notes live in [README.md](README.md).
 
-If macOS blocks the first launch, Control-click UnZip → **Open**. That is Gatekeeper, not a license.
+If macOS blocks the first launch, Control-click Mac Manager + → **Open**. That is Gatekeeper, not a license.
 
 ![File explorer](Pics/explorer-movies.png)
 
@@ -16,7 +16,7 @@ If macOS blocks the first launch, Control-click UnZip → **Open**. That is Gate
 
 **What it is for:** Browse your Mac like Finder, without leaving the app.
 
-1. Open UnZip. It starts in your last folder, or Home.
+1. Open Mac Manager +. It starts in your last folder, or Home.
 2. Use the **sidebar**: Home, Desktop, Documents, Downloads, Pictures, Movies, Music, Applications. The **Applications** tab shows each app’s real icon. Plug in a USB stick or external disk and it appears under **Devices**. Right-click a drive to **Eject**.
 3. Double-click a folder to enter it. Double-click a file to preview, play, or open it.
 4. Switch views on the tab bar: **Details**, **Grid**, **Large** (and more if you turn them on in Settings).
@@ -95,7 +95,7 @@ Double-click the path area to type a path (including `~`).
 
 **What it is for:** Folders with pictures show the first image as the icon instead of a generic folder.
 
-1. Put any image in a folder. UnZip uses the first image by name as the cover.
+1. Put any image in a folder. Mac Manager + uses the first image by name as the cover.
 2. Right-click the folder → **Folder Image…**
 3. Choose **First image**, **Folder icon**, **Custom image**, or **Custom icon** (including `.ico`).
 4. Set **Fit**: crop, fit, fit width, or fit height.
@@ -129,7 +129,7 @@ Toggle it with **Option-Command-P** or the preview button in the toolbar.
 3. **Left** and **Right** go to the previous / next image in that folder.
 4. **Esc** closes. There is also a fullscreen button.
 
-UnZip also shows `.ico` files that ffmpeg made, which Finder often cannot preview.
+Mac Manager + also shows `.ico` files that ffmpeg made, which Finder often cannot preview.
 
 ---
 
@@ -153,13 +153,13 @@ Formats include MP3, AAC, M4A, FLAC, WAV, AIFF, Opus, OGG, and others.
 **What it is for:** Watch files in the preview pane, or in your default player.
 
 1. Double-click a video. If the preview pane is open, it plays there. If it is closed, the video opens in your default player (VLC, QuickTime, and so on).
-2. Right-click **Play Video** to play in UnZip and open the preview pane. Videos show a thumbnail in the folder list.
+2. Right-click **Play Video** to play in Mac Manager + and open the preview pane. Videos show a thumbnail in the folder list.
 3. Videos are not treated as music (no shuffle / album extras on the video pane).
 4. Right-click **Open With** to play in **VLC**, **QuickTime Player**, or another app. Use **Set as Default** if you always want that app.
 
 MP4, MOV, M4V, MKV, WebM, and similar containers are recognized.
 
-Some downloads (VP9 + Opus, many YouTube files) cannot be decoded by macOS. Install [VLC](https://www.videolan.org/vlc/). UnZip then **prepares** an H.264 copy so the picture can play in the preview pane. Playing the same file again is faster. Or right-click **Open With → VLC**.
+Some downloads (VP9 + Opus, many YouTube files) cannot be decoded by macOS. Install [VLC](https://www.videolan.org/vlc/). Mac Manager + then **prepares** an H.264 copy so the picture can play in the preview pane. Playing the same file again is faster. Or right-click **Open With → VLC**.
 
 ---
 
@@ -181,8 +181,8 @@ Some downloads (VP9 + Opus, many YouTube files) cannot be decoded by macOS. Inst
 **Create**
 
 - **File → Create ZIP…** (Command-N)
-- Drop a folder or file on UnZip and choose compress
-- Finder: right-click → **Services → Zip with UnZip**
+- Drop a folder or file on Mac Manager + and choose compress
+- Finder: right-click → **Services → Zip with Mac Manager +**
 
 Supported to open: ZIP, RAR, 7Z, TAR (gz / bz2 / xz / zst), ISO, DMG, GZIP, BZIP2, XZ, XAR / PKG, CPIO, CAB, LHA.
 
@@ -208,16 +208,16 @@ This is not a full website host. It is for file servers. Sharing files to a phon
 
 ---
 
-## Share (QR, HTTP, nearby UnZip)
+## Share (QR, HTTP, nearby Mac Manager +)
 
-**What it is for:** Send files to another Mac running UnZip, or to a phone / browser on the same Wi‑Fi. No extra FTP setup.
+**What it is for:** Send files to another Mac running Mac Manager +, or to a phone / browser on the same Wi‑Fi. No extra FTP setup.
 
 ![Share sheet](Pics/share-qr.png)
 
 1. Select files or a folder (or stay in the folder you want to share).
 2. **File → Share…** or **Shift-Command-S**, or right-click **Share…**.
 3. A QR code and an `http://` link appear (for example `http://192.168.1.6:65393/`).
-4. On another UnZip on the same network, the device shows up under **Nearby UnZip**.
+4. On another Mac Manager + on the same network, the device shows up under **Nearby Mac Manager +**.
 5. On a phone or computer, scan the QR or open the link.
 
 On a **computer**, the page is a file browser, not a full-page player:
@@ -242,7 +242,7 @@ On a **phone**, the same views are there. List is the default.
 
 Same Wi‑Fi. No account. Stop sharing when you are done.
 
-The page is a local HTTP server UnZip starts on your Mac. Use it on a trusted network.
+The page is a local HTTP server Mac Manager + starts on your Mac. Use it on a trusted network.
 
 ---
 

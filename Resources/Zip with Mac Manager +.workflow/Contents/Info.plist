@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>com.unzip.app.zip-service</string>
+	<string>com.macmanagerplus.app.zip-service</string>
 	<key>CFBundleName</key>
-	<string>Zip with UnZip</string>
+	<string>Zip with Mac Manager +</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>NSServices</key>
@@ -14,7 +14,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Zip with UnZip</string>
+				<string>Zip with Mac Manager +</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>runWorkflowAsService</string>

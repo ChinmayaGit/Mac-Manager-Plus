@@ -310,7 +310,7 @@ final class MediaPlayback: ObservableObject {
 
     private func transcodeCacheURL(for url: URL) -> URL {
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("UnZip/video", isDirectory: true)
+            .appendingPathComponent("Mac Manager +/video", isDirectory: true)
             ?? FileManager.default.temporaryDirectory
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var hash: UInt64 = 5381

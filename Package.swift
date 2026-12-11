@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "UnZip",
+    name: "MacManagerPlus",
     platforms: [
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "UnZip", targets: ["UnZip"])
+        .executable(name: "MacManagerPlus", targets: ["MacManagerPlus"])
     ],
     targets: [
         .executableTarget(
-            name: "UnZip",
-            path: "Sources/UnZip"
+            name: "MacManagerPlus",
+            path: "Sources/MacManagerPlus"
         )
     ]
 )

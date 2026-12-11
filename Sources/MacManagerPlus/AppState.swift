@@ -43,18 +43,18 @@ final class AppState: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
     private let defaults = UserDefaults.standard
-    private let recentsKey = "unzip.recents"
-    private let bookmarksKey = "unzip.bookmarks"
-    private let layoutKey = "unzip.layout"
-    private let sortKey = "unzip.sort"
-    private let sortAscKey = "unzip.sortAsc"
-    private let previewKey = "unzip.showPreview"
+    private let recentsKey = "macmanager.recents"
+    private let bookmarksKey = "macmanager.bookmarks"
+    private let layoutKey = "macmanager.layout"
+    private let sortKey = "macmanager.sort"
+    private let sortAscKey = "macmanager.sortAsc"
+    private let previewKey = "macmanager.showPreview"
 
     init() {
-        let savedLayout = BrowserLayout(rawValue: defaults.string(forKey: "unzip.layout") ?? "") ?? .grid
-        let savedSort = EntrySort(rawValue: defaults.string(forKey: "unzip.sort") ?? "") ?? .name
-        let savedAscending = defaults.object(forKey: "unzip.sortAsc") as? Bool ?? true
-        let savedPreview = defaults.object(forKey: "unzip.showPreview") as? Bool ?? true
+        let savedLayout = BrowserLayout(rawValue: defaults.string(forKey: "macmanager.layout") ?? "") ?? .grid
+        let savedSort = EntrySort(rawValue: defaults.string(forKey: "macmanager.sort") ?? "") ?? .name
+        let savedAscending = defaults.object(forKey: "macmanager.sortAsc") as? Bool ?? true
+        let savedPreview = defaults.object(forKey: "macmanager.showPreview") as? Bool ?? true
         browserLayout = savedLayout
         entrySort = savedSort
         sortAscending = savedAscending
@@ -467,7 +467,7 @@ final class AppState: ObservableObject {
                     self?.busyMessage = nil
                     self?.alertMessage = error.localizedDescription
                     self?.status = "Could not open archive."
-                    if let zipError = error as? UnZipError, case .passwordRequired = zipError {
+                    if let zipError = error as? MacManagerError, case .passwordRequired = zipError {
                         self?.passwordPrompt = PasswordPrompt(url: url)
                     }
                 }
@@ -532,25 +532,50 @@ final class AppState: ObservableObject {
             dest = chosen
         }
         let entries = document.selectedEntries.isEmpty ? nil : document.selectedEntries
+        let allEntries = document.entries
         let format = document.format
         let password = document.password
-        busyMessage = "Extracting…"
-        progress = 0.15
+        runTransfer(.extract, title: "Extracting \(document.title) to \(dest.lastPathComponent)") { ticket in
+            try ArchiveEngine.extract(
+                url: url,
+                format: format,
+                destination: dest,
+                entries: entries,
+                allEntries: allEntries,
+                password: password,
+                ticket: ticket
+            )
+        } done: { [weak self] in
+            self?.status = "Extracted to \(dest.lastPathComponent)"
+            ArchiveEngine.openInFinder(dest)
+        }
+    }
+
+    /// Run file work off the main thread with a progress row in the transfer panel.
+    func runTransfer(
+        _ kind: TransferKind,
+        title: String,
+        work: @escaping @Sendable (TransferTicket) throws -> Void,
+        done: @escaping @MainActor @Sendable () -> Void
+    ) {
+        let ticket = TransferCenter.shared.begin(kind, title: title)
         Task.detached { [weak self] in
-            do {
-                try ArchiveEngine.extract(url: url, format: format, destination: dest, entries: entries, password: password)
-                await MainActor.run {
-                    self?.busyMessage = nil
-                    self?.progress = nil
-                    self?.status = "Extracted to \(dest.lastPathComponent)"
-                    ArchiveEngine.openInFinder(dest)
+            let result = Result<Void, any Error> {
+                try TransferTicket.$current.withValue(ticket) { try work(ticket) }
+            }
+            await MainActor.run {
+                TransferCenter.shared.end(ticket)
+                switch result {
+                case .success:
+                    done()
+                case .failure(let error):
+                    if ticket.isCancelled || (error as? MacManagerError).map({ if case .cancelled = $0 { true } else { false } }) == true {
+                        self?.status = "Stopped: \(title)"
+                    } else {
+                        self?.alertMessage = error.localizedDescription
+                    }
                 }
-            } catch {
-                await MainActor.run {
-                    self?.busyMessage = nil
-                    self?.progress = nil
-                    self?.alertMessage = error.localizedDescription
-                }
+                if self?.isShowingFiles == true { self?.fileBrowser.reload() }
             }
         }
     }
@@ -676,7 +701,7 @@ final class AppState: ObservableObject {
         Task.detached { [weak self] in
             do {
                 let data = try ArchiveEngine.extractData(url: url, format: format, path: entry.path, password: password)
-                let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip_OpenWith", isDirectory: true)
+                let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("MacManagerPlus_OpenWith", isDirectory: true)
                 try FileManager.default.createDirectory(at: tempFolder, withIntermediateDirectories: true)
                 let dest = tempFolder.appendingPathComponent(entry.name)
                 if FileManager.default.fileExists(atPath: dest.path) {
@@ -698,7 +723,7 @@ final class AppState: ObservableObject {
 
     func openFTPItem(_ item: RemoteListingItem, session: FTPSession, with application: URL) {
         let remote = session.joined(item.name)
-        let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip_FTP", isDirectory: true)
+        let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("MacManagerPlus_FTP", isDirectory: true)
         try? FileManager.default.createDirectory(at: tempFolder, withIntermediateDirectories: true)
         let local = tempFolder.appendingPathComponent(item.name)
         busyMessage = "Downloading \(item.name)…"
@@ -999,56 +1024,54 @@ final class AppState: ObservableObject {
         }
     }
 
+    private static func itemsLabel(_ urls: [URL]) -> String {
+        urls.count == 1 ? "“\(urls[0].lastPathComponent)”" : "\(urls.count) items"
+    }
+
     private func copyURLs(_ urls: [URL], into folder: URL) {
-        do {
+        let label = Self.itemsLabel(urls)
+        runTransfer(.copy, title: "Copying \(label) to \(folder.lastPathComponent)") { ticket in
+            ticket.setPhase("Preparing…")
+            ticket.setTotal(FileCopier.totalSize(of: urls))
+            ticket.setPhase(nil)
             for url in urls {
-                let dest = uniqueURL(in: folder, name: url.lastPathComponent)
+                try ticket.checkCancelled()
+                let dest = FileCopier.uniqueURL(in: folder, name: url.lastPathComponent)
                 if url.standardizedFileURL == dest.standardizedFileURL { continue }
-                try FileManager.default.copyItem(at: url, to: dest)
+                if folder.standardizedFileURL.path.hasPrefix(url.standardizedFileURL.path + "/") {
+                    throw MacManagerError.failed("Cannot copy a folder into itself.")
+                }
+                try FileCopier.copy(url, to: dest, ticket: ticket)
             }
-            fileBrowser.reload()
-            status = urls.count == 1
-                ? "Copied \(urls[0].lastPathComponent)"
-                : "Copied \(urls.count) items"
-        } catch {
-            alertMessage = error.localizedDescription
+        } done: { [weak self] in
+            self?.status = "Copied \(label)"
         }
     }
 
     private func moveURLs(_ urls: [URL], into folder: URL) {
-        do {
-            for url in urls {
-                let dest = uniqueURL(in: folder, name: url.lastPathComponent)
-                if url.standardizedFileURL == dest.standardizedFileURL { continue }
-                if url.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL {
-                    continue
-                }
-                if dest.standardizedFileURL.path.hasPrefix(url.standardizedFileURL.path + "/") {
-                    throw UnZipError.failed("Cannot move a folder into itself.")
-                }
-                try FileManager.default.moveItem(at: url, to: dest)
-            }
-            fileBrowser.reload()
-            status = urls.count == 1
-                ? "Moved \(urls[0].lastPathComponent)"
-                : "Moved \(urls.count) items"
-        } catch {
-            alertMessage = error.localizedDescription
+        let urls = urls.filter { url in
+            url.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL
         }
-    }
-
-    private func uniqueURL(in folder: URL, name: String) -> URL {
-        var dest = folder.appendingPathComponent(name)
-        if !FileManager.default.fileExists(atPath: dest.path) { return dest }
-        let base = URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent
-        let ext = URL(fileURLWithPath: name).pathExtension
-        var index = 2
-        repeat {
-            let next = ext.isEmpty ? "\(base) \(index)" : "\(base) \(index).\(ext)"
-            dest = folder.appendingPathComponent(next)
-            index += 1
-        } while FileManager.default.fileExists(atPath: dest.path)
-        return dest
+        guard !urls.isEmpty else { return }
+        if let nested = urls.first(where: { folder.standardizedFileURL.path.hasPrefix($0.standardizedFileURL.path + "/") || folder.standardizedFileURL == $0.standardizedFileURL }) {
+            alertMessage = "Cannot move “\(nested.lastPathComponent)” into itself."
+            return
+        }
+        let label = Self.itemsLabel(urls)
+        runTransfer(.move, title: "Moving \(label) to \(folder.lastPathComponent)") { ticket in
+            // Same-disk moves are instant renames; only cross-disk ones copy bytes.
+            let slow = urls.filter { !FileCopier.sameVolume($0, folder) }
+            ticket.setPhase(slow.isEmpty ? nil : "Preparing…")
+            ticket.setTotal(FileCopier.totalSize(of: slow))
+            ticket.setPhase(nil)
+            for url in urls {
+                try ticket.checkCancelled()
+                let dest = FileCopier.uniqueURL(in: folder, name: url.lastPathComponent)
+                try FileCopier.move(url, to: dest, ticket: ticket)
+            }
+        } done: { [weak self] in
+            self?.status = "Moved \(label)"
+        }
     }
 
     private func writePasteboard(_ urls: [URL]) {
@@ -1201,33 +1224,27 @@ final class AppState: ObservableObject {
 
     func beginCompress(job: CompressJob, options: CompressOptions, destination: URL) {
         compressJob = nil
-        busyMessage = "Compressing \(destination.lastPathComponent)…"
-        progress = 0.2
         let document = documents.first(where: { $0.id == job.documentID })
         let snapshot: ArchiveSnapshot? = document.flatMap { doc in
             guard let url = doc.localURL else { return nil }
             return ArchiveSnapshot(url: url, format: doc.format, password: doc.password, entries: doc.entries)
         }
-        Task.detached { [weak self] in
+        runTransfer(.compress, title: "Compressing \(destination.lastPathComponent)") { ticket in
+            let sources = try Self.prepareSources(job: job, snapshot: snapshot, ticket: ticket)
+            ticket.reset(total: 0, phase: nil)
             do {
-                let sources = try Self.prepareSources(job: job, snapshot: snapshot)
                 try ArchiveWriter.create(from: sources, to: destination, options: options)
-                await MainActor.run {
-                    self?.busyMessage = nil
-                    self?.progress = nil
-                    self?.status = options.splitBytes > 0
-                        ? "Created split \(options.format.displayName) · \(destination.path)"
-                        : "Created \(destination.path)"
-                    ArchiveEngine.reveal(destination)
-                    self?.open(url: destination)
-                }
             } catch {
-                await MainActor.run {
-                    self?.busyMessage = nil
-                    self?.progress = nil
-                    self?.alertMessage = error.localizedDescription
-                }
+                if ticket.isCancelled { try? FileManager.default.removeItem(at: destination) }
+                throw error
             }
+            ticket.finishCounters()
+        } done: { [weak self] in
+            self?.status = options.splitBytes > 0
+                ? "Created split \(options.format.displayName) · \(destination.path)"
+                : "Created \(destination.path)"
+            ArchiveEngine.reveal(destination)
+            self?.open(url: destination)
         }
     }
 
@@ -1238,13 +1255,13 @@ final class AppState: ObservableObject {
         var entries: [ArchiveEntry]
     }
 
-    nonisolated private static func prepareSources(job: CompressJob, snapshot: ArchiveSnapshot?) throws -> [URL] {
+    nonisolated private static func prepareSources(job: CompressJob, snapshot: ArchiveSnapshot?, ticket: TransferTicket) throws -> [URL] {
         switch job.origin {
         case .local(let urls):
             return urls
         case .archive(_, let entries):
-            guard let snapshot else { throw UnZipError.failed("Archive is no longer open.") }
-            let staging = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip-pack-\(UUID().uuidString)", isDirectory: true)
+            guard let snapshot else { throw MacManagerError.failed("Archive is no longer open.") }
+            let staging = FileManager.default.temporaryDirectory.appendingPathComponent("MacManagerPlus-pack-\(UUID().uuidString)", isDirectory: true)
             let extracted = staging.appendingPathComponent("src", isDirectory: true)
             let packed = staging.appendingPathComponent("out", isDirectory: true)
             try FileManager.default.createDirectory(at: extracted, withIntermediateDirectories: true)
@@ -1255,12 +1272,15 @@ final class AppState: ObservableObject {
                 }
                 return [root]
             }
+            ticket.setPhase("Reading from archive…")
             try ArchiveEngine.extract(
                 url: snapshot.url,
                 format: snapshot.format,
                 destination: extracted,
                 entries: expanded.isEmpty ? nil : expanded,
-                password: snapshot.password
+                allEntries: snapshot.entries,
+                password: snapshot.password,
+                ticket: ticket
             )
             for entry in entries {
                 let source = extracted.appendingPathComponent(entry.path)
@@ -1274,7 +1294,7 @@ final class AppState: ObservableObject {
                 }
             }
             let items = try FileManager.default.contentsOfDirectory(at: packed, includingPropertiesForKeys: nil)
-            guard !items.isEmpty else { throw UnZipError.failed("Could not prepare files to compress.") }
+            guard !items.isEmpty else { throw MacManagerError.failed("Could not prepare files to compress.") }
             return items
         }
     }
@@ -1361,7 +1381,7 @@ final class AppState: ObservableObject {
                     try client.cwd(path)
                     items = try client.list()
                 } else {
-                    throw UnZipError.notConnected
+                    throw MacManagerError.notConnected
                 }
                 await MainActor.run {
                     session.currentPath = path

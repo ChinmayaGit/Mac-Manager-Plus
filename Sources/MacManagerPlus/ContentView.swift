@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject private var state: AppState
+    @ObservedObject private var transfers = TransferCenter.shared
     @ViewState private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
@@ -34,8 +35,13 @@ struct ContentView: View {
         .tint(state.appearance.theme.accent)
         .background(state.appearance.theme.windowBackground)
         .safeAreaInset(edge: .bottom, spacing: 0) { statusBar }
+        .overlay(alignment: .bottomTrailing) {
+            TransferPanel()
+                .padding(.bottom, WindowChrome.statusBarHeight)
+                .animation(.easeOut(duration: 0.2), value: transfers.rows.map(\.id))
+        }
         .onDrop(of: [.fileURL], isTargeted: nil, perform: handleDrop)
-        .alert("UnZip", isPresented: Binding(
+        .alert("Mac Manager +", isPresented: Binding(
             get: { state.alertMessage != nil },
             set: { if !$0 { state.alertMessage = nil } }
         )) {
@@ -214,7 +220,7 @@ struct ContentView: View {
             } label: {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
-            .help("Share files with a QR code or nearby UnZip")
+            .help("Share files with a QR code or nearby Mac Manager +")
 
             Button {
                 state.showFTPSheet = true
@@ -252,8 +258,12 @@ struct ContentView: View {
                 Text(state.status)
             }
             Spacer()
-            if let progress = state.progress {
+            if let progress = state.progress ?? transfers.overallFraction {
                 ProgressView(value: progress)
+                    .frame(width: 120)
+            } else if !transfers.rows.isEmpty {
+                ProgressView()
+                    .progressViewStyle(.linear)
                     .frame(width: 120)
             }
             Text(state.isShowingFiles ? "Double-click a folder to open it" : "Drag files to Desktop or any folder to extract")

@@ -66,11 +66,11 @@ final class FileShare: ObservableObject {
     private var fileMap: [String: ShareFile] = [:]
 
     init() {
-        if let saved = UserDefaults.standard.string(forKey: "unzip.peerID") {
+        if let saved = UserDefaults.standard.string(forKey: "macmanager.peerID") {
             peerID = saved
         } else {
             let created = UUID().uuidString
-            UserDefaults.standard.set(created, forKey: "unzip.peerID")
+            UserDefaults.standard.set(created, forKey: "macmanager.peerID")
             peerID = created
         }
         deviceName = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
@@ -81,7 +81,7 @@ final class FileShare: ObservableObject {
         startListener()
         startBrowser()
         isRunning = true
-        status = "Looking for nearby UnZip…"
+        status = "Looking for nearby Mac Manager +…"
     }
 
     func publish(_ urls: [URL]) {
@@ -99,7 +99,7 @@ final class FileShare: ObservableObject {
         fileMap = [:]
         isPublishing = false
         refreshEndpoint()
-        status = "Nearby UnZip can still see this Mac"
+        status = "Nearby Mac Manager + can still see this Mac"
     }
 
     func stop() {
@@ -116,10 +116,10 @@ final class FileShare: ObservableObject {
     }
 
     func receive(from peer: NearbyPeer, into folder: URL) async throws -> Int {
-        guard let listURL = peer.listURL else { throw UnZipError.failed("That device has no share link.") }
+        guard let listURL = peer.listURL else { throw MacManagerError.failed("That device has no share link.") }
         let (data, response) = try await URLSession.shared.data(from: listURL)
         if let http = response as? HTTPURLResponse, http.statusCode == 204 {
-            throw UnZipError.failed("\(peer.name) is online but not sharing files yet.")
+            throw MacManagerError.failed("\(peer.name) is online but not sharing files yet.")
         }
         let remote = try JSONDecoder().decode([ShareFile].self, from: data)
         var saved = 0
@@ -142,7 +142,7 @@ final class FileShare: ObservableObject {
             parameters.allowLocalEndpointReuse = true
             parameters.includePeerToPeer = true
             let listener = try NWListener(using: parameters)
-            listener.service = NWListener.Service(name: deviceName, type: "_unzip-share._tcp")
+            listener.service = NWListener.Service(name: deviceName, type: "_macmgr-share._tcp")
             listener.stateUpdateHandler = { [weak self] state in
                 Task { @MainActor in
                     guard let self else { return }
@@ -169,7 +169,7 @@ final class FileShare: ObservableObject {
     }
 
     private func startBrowser() {
-        let browser = NWBrowser(for: .bonjour(type: "_unzip-share._tcp", domain: nil), using: .tcp)
+        let browser = NWBrowser(for: .bonjour(type: "_macmgr-share._tcp", domain: nil), using: .tcp)
         browser.browseResultsChangedHandler = { [weak self] results, _ in
             let peers = results.compactMap { NearbyPeer(result: $0) }
             Task { @MainActor in
@@ -197,7 +197,7 @@ final class FileShare: ObservableObject {
         }
         listener?.service = NWListener.Service(
             name: deviceName,
-            type: "_unzip-share._tcp",
+            type: "_macmgr-share._tcp",
             txtRecord: NWTXTRecord([
                 "peer": peerID,
                 "name": deviceName,
@@ -377,7 +377,7 @@ final class FileShare: ObservableObject {
         <html lang="en"><head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>UnZip Share</title>
+        <title>Mac Manager + Share</title>
         <style>
         :root{--bg:#0f1115;--panel:#1a1f27;--line:#2a3140;--text:#f2f4f8;--muted:#9aa3b2;--accent:#7cb8ff;--pick:#4d8dff;--cell:132px;--scale:1}
         *{box-sizing:border-box}
@@ -448,7 +448,7 @@ final class FileShare: ObservableObject {
         </head>
         <body>
         <header>
-          <h1>UnZip Share</h1>
+          <h1>Mac Manager + Share</h1>
           <p class="sub">From \(Self.escape(deviceName)) — browse like a file list, then play or download.</p>
           <div class="toolbar">
             <div class="views" id="views">
@@ -480,7 +480,7 @@ final class FileShare: ObservableObject {
           </div>
         </header>
         <main id="main"></main>
-        <p class="hint">You don’t need UnZip on this device. Open a photo, video, or song to play it, or download any file.</p>
+        <p class="hint">You don’t need Mac Manager + on this device. Open a photo, video, or song to play it, or download any file.</p>
         <dialog id="dlg">
           <div class="preview">
             <div class="preview-bar">
@@ -497,8 +497,8 @@ final class FileShare: ObservableObject {
         const FILES = \(json);
         const store = window.localStorage;
         const desktop = window.matchMedia("(min-width: 720px)").matches;
-        let view = store.getItem("unzip.share.view") || (desktop ? "grid" : "list");
-        let scale = Number(store.getItem("unzip.share.scale") || 100);
+        let view = store.getItem("macmanager.share.view") || (desktop ? "grid" : "list");
+        let scale = Number(store.getItem("macmanager.share.scale") || 100);
         let filter = "all";
         let sort = "name";
         let dir = 1;
@@ -512,12 +512,12 @@ final class FileShare: ObservableObject {
         document.getElementById("sort").onchange = function(){ sort = this.value; draw(); };
         document.getElementById("q").oninput = function(){ draw(); };
         document.getElementById("dir").onclick = function(){ dir *= -1; this.textContent = dir > 0 ? "↑" : "↓"; draw(); };
-        size.oninput = function(){ scale = Number(this.value); store.setItem("unzip.share.scale", String(scale)); applyScale(); };
+        size.oninput = function(){ scale = Number(this.value); store.setItem("macmanager.share.scale", String(scale)); applyScale(); };
         document.getElementById("views").onclick = function(e){
           const b = e.target.closest("button");
           if (!b) return;
           view = b.getAttribute("data-view");
-          store.setItem("unzip.share.view", view);
+          store.setItem("macmanager.share.view", view);
           draw();
         };
         document.getElementById("close").onclick = function(){ closePreview(); };
@@ -644,7 +644,7 @@ final class FileShare: ObservableObject {
           if (!FILES.length) {
             const p = document.createElement("p");
             p.className = "empty";
-            p.textContent = "This Mac is online with UnZip. Ask them to tap Share on the files they want to send.";
+            p.textContent = "This Mac is online with Mac Manager +. Ask them to tap Share on the files they want to send.";
             main.appendChild(p);
             return;
           }
@@ -853,7 +853,7 @@ extension NearbyPeer {
         let id = txt?["peer"] ?? result.endpoint.debugDescription
         let name = txt?["name"] ?? {
             if case .service(let serviceName, _, _, _) = result.endpoint { return serviceName }
-            return "UnZip"
+            return "Mac Manager +"
         }()
         let port = Int(txt?["port"] ?? "") ?? 0
         let hosts = (txt?["ips"] ?? "").split(separator: ",").map(String.init)

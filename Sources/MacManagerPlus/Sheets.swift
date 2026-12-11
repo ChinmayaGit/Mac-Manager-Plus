@@ -19,7 +19,7 @@ struct FTPConnectSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Connect to Server")
                 .font(.title2.weight(.semibold))
-            Text("Browse remote folders, download archives, and extract them without leaving UnZip.")
+            Text("Browse remote folders, download archives, and extract them without leaving Mac Manager +.")
                 .foregroundStyle(.secondary)
 
             Picker("Protocol", selection: $kind) {

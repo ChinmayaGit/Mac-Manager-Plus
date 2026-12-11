@@ -59,7 +59,7 @@
 				<key>ActionParameters</key>
 				<dict>
 					<key>COMMAND_STRING</key>
-					<string>open -b com.unzip.app "$@"
+					<string>open -b com.macmanagerplus.app "$@"
 </string>
 					<key>CheckedForUserDefaultShell</key>
 					<true/>

@@ -26,9 +26,9 @@ enum ZIPArchive {
         if !result.succeeded {
             let text = result.stderrText + result.stdoutText
             if text.localizedCaseInsensitiveContains("password") {
-                throw UnZipError.passwordRequired
+                throw MacManagerError.passwordRequired
             }
-            throw UnZipError.failed(text.isEmpty ? "Could not extract ZIP." : text)
+            throw MacManagerError.failed(text.isEmpty ? "Could not extract ZIP." : text)
         }
     }
 
@@ -43,9 +43,9 @@ enum ZIPArchive {
         if !result.succeeded {
             let text = result.stderrText
             if text.localizedCaseInsensitiveContains("password") {
-                throw UnZipError.passwordRequired
+                throw MacManagerError.passwordRequired
             }
-            throw UnZipError.failed(text.isEmpty ? "Could not read \(path)." : text)
+            throw MacManagerError.failed(text.isEmpty ? "Could not read \(path)." : text)
         }
         return result.stdout
     }
@@ -108,8 +108,8 @@ enum ZIPArchive {
 
     static func parseCentralDirectory(url: URL) throws -> [ArchiveEntry] {
         let data = try Data(contentsOf: url, options: [.mappedIfSafe])
-        guard data.count >= 22 else { throw UnZipError.failed("File is too small to be a ZIP.") }
-        guard let eocd = findEOCD(in: data) else { throw UnZipError.failed("Not a valid ZIP archive.") }
+        guard data.count >= 22 else { throw MacManagerError.failed("File is too small to be a ZIP.") }
+        guard let eocd = findEOCD(in: data) else { throw MacManagerError.failed("Not a valid ZIP archive.") }
 
         var offset = Int(eocd.cdOffset)
         var entries: [ArchiveEntry] = []

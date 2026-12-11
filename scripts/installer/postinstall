@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-APP="/Applications/UnZip.app"
+APP="/Applications/Mac Manager +.app"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 if [[ -d "$APP" && -x "$LSREGISTER" ]]; then
   "$LSREGISTER" -f "$APP" >/dev/null 2>&1 || true

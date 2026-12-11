@@ -58,6 +58,9 @@ enum ProcessRunner {
         let err = Pipe()
         process.standardOutput = out
         process.standardError = err
+        if let ticket = TransferTicket.current, stdin == nil {
+            return try runTracked(process, out: out, err: err, ticket: ticket)
+        }
         if let stdin {
             let input = Pipe()
             process.standardInput = input
@@ -74,6 +77,49 @@ enum ProcessRunner {
         return ProcessResult(status: process.terminationStatus, stdout: stdout, stderr: stderr)
     }
 
+    private final class Collector: @unchecked Sendable {
+        private let lock = NSLock()
+        private var data = Data()
+        func append(_ chunk: Data) { lock.withLock { data.append(chunk) } }
+        var value: Data { lock.withLock { data } }
+    }
+
+    private final class ProcessBox: @unchecked Sendable {
+        let process: Process
+        init(_ process: Process) { self.process = process }
+    }
+
+    /// Runs while a transfer is in progress: streams output to the ticket and
+    /// stops the tool when the user cancels.
+    private static func runTracked(_ process: Process, out: Pipe, err: Pipe, ticket: TransferTicket) throws -> ProcessResult {
+        process.standardInput = FileHandle.nullDevice
+        let stdout = Collector()
+        let stderr = Collector()
+        let group = DispatchGroup()
+        try process.run()
+        let box = ProcessBox(process)
+        ticket.setCancelHandler {
+            if box.process.isRunning { box.process.terminate() }
+        }
+        defer { ticket.setCancelHandler(nil) }
+        for (handle, collector) in [(out.fileHandleForReading, stdout), (err.fileHandleForReading, stderr)] {
+            group.enter()
+            DispatchQueue.global(qos: .utility).async {
+                while true {
+                    let chunk = handle.availableData
+                    if chunk.isEmpty { break }
+                    collector.append(chunk)
+                    ticket.receiveOutput(chunk)
+                }
+                group.leave()
+            }
+        }
+        process.waitUntilExit()
+        group.wait()
+        if ticket.isCancelled { throw MacManagerError.cancelled }
+        return ProcessResult(status: process.terminationStatus, stdout: stdout.value, stderr: stderr.value)
+    }
+
     @discardableResult
     static func runChecked(
         _ launchPath: String,
@@ -84,7 +130,7 @@ enum ProcessRunner {
         let result = try run(launchPath, arguments: arguments, currentDirectory: currentDirectory, stdin: stdin)
         if !result.succeeded {
             let detail = result.stderrText.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw UnZipError.failed(detail.isEmpty ? "Command failed: \(launchPath)" : detail)
+            throw MacManagerError.failed(detail.isEmpty ? "Command failed: \(launchPath)" : detail)
         }
         return result
     }

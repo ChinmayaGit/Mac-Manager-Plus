@@ -36,7 +36,7 @@ enum ISOArchive {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         guard let volume = try readVolume(handle: handle) else {
-            throw UnZipError.failed("Not a valid ISO 9660 image.")
+            throw MacManagerError.failed("Not a valid ISO 9660 image.")
         }
         var entries: [ArchiveEntry] = []
         try walk(handle: handle, volume: volume, lba: volume.rootLBA, size: volume.rootSize, prefix: "", entries: &entries)
@@ -134,7 +134,7 @@ enum ISOArchive {
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        guard let volume = try readVolume(handle: handle) else { throw UnZipError.failed("Could not read ISO volume.") }
+        guard let volume = try readVolume(handle: handle) else { throw MacManagerError.failed("Could not read ISO volume.") }
         for entry in wanted where !entry.isDirectory {
             let data = try readFile(handle: handle, volume: volume, path: entry.path, entries: all)
             let dest = destination.appendingPathComponent(entry.path)
@@ -146,7 +146,7 @@ enum ISOArchive {
     private static func readNativeFile(url: URL, path: String) throws -> Data {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        guard let volume = try readVolume(handle: handle) else { throw UnZipError.failed("Could not read ISO volume.") }
+        guard let volume = try readVolume(handle: handle) else { throw MacManagerError.failed("Could not read ISO volume.") }
         let entries = try parseISO(url: url)
         return try readFile(handle: handle, volume: volume, path: path, entries: entries)
     }
@@ -154,7 +154,7 @@ enum ISOArchive {
     private static func readFile(handle: FileHandle, volume: Volume, path: String, entries: [ArchiveEntry]) throws -> Data {
         try handle.seek(toOffset: UInt64(volume.rootLBA) * UInt64(volume.blockSize))
         guard let found = try findRecord(handle: handle, volume: volume, lba: volume.rootLBA, size: volume.rootSize, remaining: path.split(separator: "/").map(String.init)) else {
-            throw UnZipError.failed("Missing \(path) in ISO.")
+            throw MacManagerError.failed("Missing \(path) in ISO.")
         }
         try handle.seek(toOffset: UInt64(found.lba) * UInt64(volume.blockSize))
         return try handle.read(upToCount: Int(found.size)) ?? Data()
@@ -237,7 +237,7 @@ enum ISOArchive {
     // MARK: - hdiutil fallback (UDF / hybrid)
 
     private static func withMount<T>(url: URL, _ body: (URL) throws -> T) throws -> T {
-        let mount = FileManager.default.temporaryDirectory.appendingPathComponent("UnZip-\(UUID().uuidString)", isDirectory: true)
+        let mount = FileManager.default.temporaryDirectory.appendingPathComponent("MacManagerPlus-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
         defer {
             _ = try? ProcessRunner.run(Toolchain.hdiutil, arguments: ["detach", mount.path, "-quiet", "-force"])
